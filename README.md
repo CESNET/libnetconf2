@@ -218,6 +218,20 @@ following linker parameters:
 -lnetconf2
 ```
 
+A CMake project finds libnetconf2 by its CMake package, installed into `LIBDIR/cmake/LibNETCONF2`
+(`LIBDIR` is the library directory under the install prefix, e.g. `/usr/local/lib`):
+```
+find_package(LibNETCONF2 5 CONFIG REQUIRED)
+target_link_libraries(myapp PRIVATE LibNETCONF2::netconf2)
+```
+
+The version passed to `find_package()` is the SO version of the library (`NC_VERSION`). The
+package also defines variables holding the values libnetconf2 was built with, they are described
+in [LibNETCONF2Config.doc](LibNETCONF2Config.doc).
+
+To use libnetconf2 from its build directory, pass `-DLibNETCONF2_DIR=<libnetconf2 build directory>`.
+Static builds and older libnetconf2 releases provide no CMake package, use `pkg-config` with them.
+
 ## Examples
 
 See [examples](examples) directory for an example client and server.
