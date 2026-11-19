@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.5...3.28.1)
+cmake_minimum_required(VERSION 3.12...3.28.1)
 
 project(libnetconf2 C)
 
@@ -15,10 +15,6 @@ include(ABICheck)
 include(SourceFormat)
 include(GenDoc)
 include(GenCoverage)
-
-if(POLICY CMP0075)
-    cmake_policy(SET CMP0075 NEW)
-endif()
 
 # set default build type if not specified by user
 if(NOT CMAKE_BUILD_TYPE)
@@ -375,14 +371,8 @@ if(ENABLE_TLS AND ENABLE_CRL)
     find_package(CURL 7.30.0)
     if(CURL_FOUND)
         set(HAVE_CURL TRUE)
+        target_link_libraries(netconf2 CURL::libcurl)
         string(APPEND PC_LIBS_PRIVATE " -lcurl")
-        if(TARGET CURL::libcurl)
-            target_link_libraries(netconf2 CURL::libcurl)
-        else()
-            target_link_libraries(netconf2 ${CURL_LIBRARIES})
-            list(APPEND CMAKE_REQUIRED_LIBRARIES ${CURL_LIBRARY})
-            include_directories(${CURL_INCLUDE_DIRS})
-        endif()
     else()
         message(WARNING "CRL certificate verification disabled (LibCURL not found)")
     endif()
