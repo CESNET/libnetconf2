@@ -16,6 +16,7 @@ include(ABICheck)
 include(SourceFormat)
 include(GenDoc)
 include(GenCoverage)
+include(GenConfigPackage)
 
 # set default build type if not specified by user
 if(NOT CMAKE_BUILD_TYPE)
@@ -70,6 +71,9 @@ set(LIBNETCONF2_SOVERSION ${LIBNETCONF2_MAJOR_SOVERSION})
 
 # SO version of libyang library that this project depends on
 set(LIBYANG_DEP_SOVERSION 5.9.2)
+
+# version of libssh library that this project depends on
+set(LIBSSH_DEP_VERSION 0.9.5)
 
 # global C flags
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wall -Wextra -fvisibility=hidden -std=c99")
@@ -255,6 +259,9 @@ set(NC_PRIVATE_LIBS "")
 # private dependencies of a static build, for Libs.private of libnetconf2.pc
 set(PC_LIBS_PRIVATE "")
 
+# public dependencies, for the CMake config package
+set(NC_PKG_DEPS "")
+
 # use compat, may add a private dependency
 use_compat()
 
@@ -306,6 +313,7 @@ if(ENABLE_SSH OR ENABLE_TLS)
     if(MBEDTLS_FOUND)
         # dependencies - mbedtls
         set(HAVE_MBEDTLS TRUE)
+        set(TLS_BACKEND MbedTLS)
         list(APPEND libsrc src/session_crypto_mbedtls.c)
         include_directories(${MBEDTLS_INCLUDE_DIRS})
         list(APPEND NC_PRIVATE_LIBS ${MBEDTLS_LIBRARIES})
@@ -314,6 +322,7 @@ if(ENABLE_SSH OR ENABLE_TLS)
     else()
         # dependencies - openssl
         find_package(OpenSSL 3.0.0 REQUIRED)
+        set(TLS_BACKEND OpenSSL)
         list(APPEND libsrc src/session_crypto_openssl.c)
         include_directories(${OPENSSL_INCLUDE_DIR})
         list(APPEND NC_PRIVATE_LIBS ${OPENSSL_LIBRARIES})
@@ -324,10 +333,11 @@ endif()
 
 if(ENABLE_SSH)
     # dependencies - libssh
-    find_package(libssh 0.9.5 CONFIG REQUIRED)
+    find_package(libssh ${LIBSSH_DEP_VERSION} CONFIG REQUIRED)
     message(STATUS "Found libssh ${libssh_VERSION}: ${libssh_DIR}")
     # public, the public headers include libssh
     target_link_libraries(netconf2 PUBLIC ssh)
+    list(APPEND NC_PKG_DEPS libssh ${LIBSSH_DEP_VERSION})
     list(APPEND CMAKE_REQUIRED_LIBRARIES ssh)
 
     if(libssh_VERSION VERSION_GREATER_EQUAL "0.12.0")
@@ -389,6 +399,7 @@ endif()
 find_package(LibYANG ${LIBYANG_DEP_SOVERSION} CONFIG REQUIRED)
 message(STATUS "Found LibYANG ${LibYANG_VERSION}: ${LibYANG_DIR}")
 target_link_libraries(netconf2 PUBLIC LibYANG::yang)
+list(APPEND NC_PKG_DEPS LibYANG ${LIBYANG_DEP_SOVERSION})
 
 # link the collected private dependencies
 target_link_libraries(netconf2 PRIVATE ${NC_PRIVATE_LIBS})
@@ -421,13 +432,30 @@ endforeach()
 install(DIRECTORY "${PROJECT_SOURCE_DIR}/modules/" DESTINATION ${YANG_MODULE_DIR} FILES_MATCHING PATTERN "*.yang")
 
 # install library
-install(TARGETS netconf2 DESTINATION ${CMAKE_INSTALL_LIBDIR})
+install(TARGETS netconf2 EXPORT LibNETCONF2Targets DESTINATION ${CMAKE_INSTALL_LIBDIR})
 
 # install headers
 install(FILES ${PROJECT_BINARY_DIR}/include/nc_client.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(FILES ${PROJECT_BINARY_DIR}/include/nc_server.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(FILES ${PROJECT_BINARY_DIR}/include/nc_version.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(DIRECTORY ${PROJECT_BINARY_DIR}/include/libnetconf2 DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+
+# CMake config package, for the build tree and the installation
+if(BUILD_SHARED_LIBS)
+    # the package version is the SO version, which all the dependent projects check
+    gen_config_package(LibNETCONF2 ${LIBNETCONF2_SOVERSION_FULL}
+        DEPENDENCIES
+            ${NC_PKG_DEPS}
+        VARS
+            "PROJECT_VERSION" "${LIBNETCONF2_VERSION}"
+            "SSH" "${ENABLE_SSH}"
+            "TLS" "${ENABLE_TLS}"
+            "TLS_BACKEND" "${TLS_BACKEND}"
+        PATH_VARS
+            "YANG_MODULE_DIR" "${PROJECT_SOURCE_DIR}/modules" "${YANG_MODULE_DIR}")
+else()
+    message(STATUS "Static build, CMake config package is not installed")
+endif()
 
 # generate and install pkg-config file
 # libyang and libssh are public, the public headers include them
