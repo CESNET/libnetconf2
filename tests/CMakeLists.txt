@@ -7,13 +7,6 @@ if(${SOURCE_FORMAT_ENABLED})
     add_test(NAME format WORKING_DIRECTORY ${CMAKE_BINARY_DIR} COMMAND cmake --build ${CMAKE_BINARY_DIR} --target format-check)
 endif()
 
-foreach(src IN LISTS libsrc)
-    list(APPEND test_srcs "../${src}")
-endforeach()
-add_library(testobj OBJECT ${test_srcs})
-# the test objects contain the library code, they need also the private netconf2 dependencies
-target_link_libraries(testobj PUBLIC netconf2 ${NC_PRIVATE_LIBS})
-
 set(TEST_SRC "ln2_test.c")
 set(NEXT_TEST_PORT 10050)
 
@@ -32,21 +25,12 @@ macro(get_test_ports PORT_COUNT PORT_DEFINITIONS)
 endmacro()
 
 function(libnetconf2_test)
-    cmake_parse_arguments(TEST "" "NAME;PORT_COUNT" "WRAP_FUNCS" ${ARGN})
+    cmake_parse_arguments(TEST "" "NAME;PORT_COUNT" "" ${ARGN})
 
     add_executable(${TEST_NAME} ${TEST_SRC} ${TEST_NAME}.c)
-    # own compat objects, those in netconf2 are hidden
-    target_link_libraries(${TEST_NAME} ${CMOCKA_LIBRARIES} testobj nccompat)
+    # the tests call some private dependencies and compat functions directly, the mocks need dlsym()
+    target_link_libraries(${TEST_NAME} ${CMOCKA_LIBRARIES} netconf2 nc_deps ${CMAKE_DL_LIBS})
     target_include_directories(${TEST_NAME} PRIVATE ${CMOCKA_INCLUDE_DIR})
-
-    # wrap functions
-    if(TEST_WRAP_FUNCS)
-        set(wrap_link_flags "-Wl")
-        foreach(mock_func IN LISTS TEST_WRAP_FUNCS)
-            set(wrap_link_flags "${wrap_link_flags},--wrap=${mock_func}")
-        endforeach()
-        set_target_properties(${TEST_NAME} PROPERTIES LINK_FLAGS "${wrap_link_flags}")
-    endif()
 
     # create a test, generate port numbers and set them as env vars for the test
     add_test(NAME ${TEST_NAME} COMMAND $<TARGET_FILE:${TEST_NAME}>)
@@ -64,6 +48,7 @@ endfunction()
 
 # all the tests that don't require SSH and TLS
 libnetconf2_test(NAME test_client_messages)
+libnetconf2_test(NAME test_client_monitoring)
 libnetconf2_test(NAME test_client_thread)
 libnetconf2_test(NAME test_fd_comm)
 libnetconf2_test(NAME test_io)
@@ -76,18 +61,17 @@ if(ENABLE_SSH AND ENABLE_TLS)
     libnetconf2_test(NAME test_authkeys)
     libnetconf2_test(NAME test_cert_exp_notif)
     libnetconf2_test(NAME test_ch PORT_COUNT 2)
-    libnetconf2_test(NAME test_client_monitoring)
     libnetconf2_test(NAME test_config PORT_COUNT 6)
     libnetconf2_test(NAME test_endpt_share_clients PORT_COUNT 4)
     libnetconf2_test(NAME test_ks_ts)
     if (LIBPAM_HAVE_CONFDIR)
-        libnetconf2_test(NAME test_pam WRAP_FUNCS pam_start)
+        libnetconf2_test(NAME test_pam)
     endif()
     libnetconf2_test(NAME test_replace)
     libnetconf2_test(NAME test_runtime_changes PORT_COUNT 2)
     libnetconf2_test(NAME test_server_thread)
-    libnetconf2_test(NAME test_ssh WRAP_FUNCS ssh_get_issue_banner)
-    libnetconf2_test(NAME test_system_users WRAP_FUNCS getpwnam_r)
+    libnetconf2_test(NAME test_ssh)
+    libnetconf2_test(NAME test_system_users)
     libnetconf2_test(NAME test_tls)
     libnetconf2_test(NAME test_two_channels)
 endif()
