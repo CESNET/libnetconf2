@@ -2264,6 +2264,7 @@ nc_client_tls_set_hostname_wrap(void *tls_session, const char *hostname)
 {
     int rc;
 
+    /* NULL must still be set explicitly, MbedTLS fails the handshake if the hostname was never set */
     rc = mbedtls_ssl_set_hostname(tls_session, hostname);
     if (rc) {
         nc_mbedtls_strerr(NULL, rc, "Setting hostname failed");

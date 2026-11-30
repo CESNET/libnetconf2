@@ -582,7 +582,7 @@ int nc_client_tls_load_trusted_certs_wrap(void *cert_store, const char *file_pat
  * @brief Set the hostname for the TLS session.
  *
  * @param[in] tls_session TLS session.
- * @param[in] hostname Hostname.
+ * @param[in] hostname Hostname or IP address of the server, NULL to skip its check.
  * @return 0 on success, non-zero on fail.
  */
 int nc_client_tls_set_hostname_wrap(void *tls_session, const char *hostname);
