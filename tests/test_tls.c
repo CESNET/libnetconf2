@@ -316,9 +316,9 @@ test_nc_tls_ec_key(void **state)
 static void
 check_keylog_file(const char *filename)
 {
-    char buf[256];
+    char buf[256], lines[16][256];
     FILE *f;
-    int cli_random, cli_hs, cli_traffic, srv_hs, srv_traffic;
+    int line_count = 0, i, cli_random, cli_hs, cli_traffic, srv_hs, srv_traffic;
 
     cli_random = cli_hs = cli_traffic = srv_hs = srv_traffic = 0;
 
@@ -326,6 +326,18 @@ check_keylog_file(const char *filename)
     assert_non_null(f);
 
     while (fgets(buf, sizeof(buf), f)) {
+        /* OpenSSL may log the same secrets of both peers on its own, count every line once */
+        for (i = 0; i < line_count; i++) {
+            if (!strcmp(lines[i], buf)) {
+                break;
+            }
+        }
+        if (i < line_count) {
+            continue;
+        }
+        assert_true(line_count < 16);
+        strcpy(lines[line_count++], buf);
+
         if (!strncmp(buf, "CLIENT_RANDOM", 13)) {
             cli_random++;
         } else if (!strncmp(buf, "CLIENT_HANDSHAKE_TRAFFIC_SECRET", 31)) {
