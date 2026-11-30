@@ -21,7 +21,9 @@
 
 #include "session_crypto_wrapper.h"
 
+#include <arpa/inet.h>
 #include <ctype.h>
+#include <netinet/in.h>
 #include <poll.h>
 #include <pthread.h>
 #include <stdint.h>
@@ -1767,13 +1769,25 @@ nc_client_tls_load_trusted_certs_wrap(void *cert_store, const char *file_path, c
 int
 nc_client_tls_set_hostname_wrap(void *tls_session, const char *hostname)
 {
-    int ret = 0;
+    int ret = 0, r;
     X509_VERIFY_PARAM *vpm = NULL;
+    struct in6_addr addr;
+
+    if (!hostname) {
+        /* the server identity is not checked */
+        return 0;
+    }
 
     vpm = X509_VERIFY_PARAM_new();
     NC_CHECK_ERRMEM_RET(!vpm, 1);
 
-    if (!X509_VERIFY_PARAM_set1_host(vpm, hostname, 0)) {
+    /* an IP address is matched against iPAddress SAN entries, a hostname against dNSName entries */
+    if ((inet_pton(AF_INET, hostname, &addr) == 1) || (inet_pton(AF_INET6, hostname, &addr) == 1)) {
+        r = X509_VERIFY_PARAM_set1_ip_asc(vpm, hostname);
+    } else {
+        r = X509_VERIFY_PARAM_set1_host(vpm, hostname, 0);
+    }
+    if (!r) {
         ERR(NULL, "Failed to set expected hostname (%s).", ERR_reason_error_string(ERR_get_error()));
         ret = 1;
         goto cleanup;
