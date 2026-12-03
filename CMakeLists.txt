@@ -275,9 +275,8 @@ target_include_directories(netconf2 PUBLIC
     $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/include>
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 
-# include repository files with highest priority
-include_directories(${PROJECT_BINARY_DIR}/src)
-include_directories(${PROJECT_BINARY_DIR}/include)
+# the generated config.h
+target_include_directories(netconf2 PRIVATE ${PROJECT_BINARY_DIR}/src)
 
 # dependencies - pthread
 set(CMAKE_THREAD_PREFER_PTHREAD TRUE)
@@ -305,8 +304,8 @@ if(ENABLE_DNSSEC)
     find_package(LibVAL REQUIRED)
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -DENABLE_DNSSEC")
     target_link_libraries(nc_deps INTERFACE ${LIBVAL_LIBRARIES})
+    target_include_directories(nc_deps INTERFACE ${LIBVAL_INCLUDE_DIRS})
     string(APPEND PC_LIBS_PRIVATE " -lval-threads -lsres")
-    include_directories(${LIBVAL_INCLUDE_DIRS})
 endif()
 
 if(ENABLE_SSH OR ENABLE_TLS)
@@ -319,7 +318,7 @@ if(ENABLE_SSH OR ENABLE_TLS)
         set(HAVE_MBEDTLS TRUE)
         set(TLS_BACKEND MbedTLS)
         list(APPEND libsrc src/session_crypto_mbedtls.c)
-        include_directories(${MBEDTLS_INCLUDE_DIRS})
+        target_include_directories(nc_deps INTERFACE ${MBEDTLS_INCLUDE_DIRS})
         target_link_libraries(nc_deps INTERFACE ${MBEDTLS_LIBRARIES})
         string(APPEND PC_LIBS_PRIVATE " -lmbedtls -lmbedx509 -lmbedcrypto")
         list(APPEND CMAKE_REQUIRED_LIBRARIES ${MBEDTLS_LIBRARIES})
@@ -328,7 +327,7 @@ if(ENABLE_SSH OR ENABLE_TLS)
         find_package(OpenSSL 3.0.0 REQUIRED)
         set(TLS_BACKEND OpenSSL)
         list(APPEND libsrc src/session_crypto_openssl.c)
-        include_directories(${OPENSSL_INCLUDE_DIR})
+        target_include_directories(nc_deps INTERFACE ${OPENSSL_INCLUDE_DIR})
         target_link_libraries(nc_deps INTERFACE ${OPENSSL_LIBRARIES})
         string(APPEND PC_LIBS_PRIVATE " -lssl -lcrypto")
         list(APPEND CMAKE_REQUIRED_LIBRARIES ${OPENSSL_LIBRARIES})
@@ -375,9 +374,9 @@ if(ENABLE_SSH)
         set(HAVE_LIBPAM TRUE)
 
         target_link_libraries(nc_deps INTERFACE ${LIBPAM_LIBRARIES})
+        target_include_directories(nc_deps INTERFACE ${LIBPAM_INCLUDE_DIRS})
         string(APPEND PC_LIBS_PRIVATE " -lpam")
         list(APPEND CMAKE_REQUIRED_LIBRARIES ${LIBPAM_LIBRARIES})
-        include_directories(${LIBPAM_INCLUDE_DIRS})
 
         message(STATUS "SSH Keyboard Interactive system method: Linux PAM")
     elseif(HAVE_SHADOW)

@@ -30,7 +30,8 @@ function(libnetconf2_test)
     add_executable(${TEST_NAME} ${TEST_SRC} ${TEST_NAME}.c)
     # the tests call some private dependencies and compat functions directly, the mocks need dlsym()
     target_link_libraries(${TEST_NAME} ${CMOCKA_LIBRARIES} netconf2 nc_deps ${CMAKE_DL_LIBS})
-    target_include_directories(${TEST_NAME} PRIVATE ${CMOCKA_INCLUDE_DIR})
+    target_include_directories(${TEST_NAME} SYSTEM PRIVATE ${CMOCKA_INCLUDE_DIR})
+    target_include_directories(${TEST_NAME} PRIVATE ${PROJECT_BINARY_DIR})
 
     # create a test, generate port numbers and set them as env vars for the test
     add_test(NAME ${TEST_NAME} COMMAND $<TARGET_FILE:${TEST_NAME}>)
@@ -76,13 +77,13 @@ if(ENABLE_SSH AND ENABLE_TLS)
     libnetconf2_test(NAME test_two_channels)
 endif()
 
-include_directories(${CMAKE_SOURCE_DIR}/src ${PROJECT_BINARY_DIR})
 configure_file("${PROJECT_SOURCE_DIR}/tests/config.h.in" "${PROJECT_BINARY_DIR}/tests/config.h" ESCAPE_QUOTES @ONLY)
 
 # compile PAM test module
 add_library(pam_netconf SHARED ${CMAKE_SOURCE_DIR}/tests/pam/pam_netconf.c)
 set_target_properties(pam_netconf PROPERTIES PREFIX "")
 target_link_libraries(pam_netconf ${LIBPAM_LIBRARIES})
+target_include_directories(pam_netconf PRIVATE ${PROJECT_BINARY_DIR}/src ${LIBPAM_INCLUDE_DIRS})
 
 # generate PAM configuration file
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/netconf.conf
