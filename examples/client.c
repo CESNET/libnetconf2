@@ -24,11 +24,7 @@
 
 #include <libyang/libyang.h>
 
-#include "log.h"
-#include "messages_client.h"
-#include "netconf.h"
-#include "session_client.h"
-#include "session_client_ch.h"
+#include "nc_client.h"
 
 static void
 help_print()

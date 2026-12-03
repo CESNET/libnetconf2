@@ -26,12 +26,7 @@
 
 #include <libyang/libyang.h>
 
-#include "log.h"
-#include "messages_server.h"
-#include "netconf.h"
-#include "server_config.h"
-#include "session_server.h"
-#include "session_server_ch.h"
+#include "nc_server.h"
 
 volatile int exit_application = 0;
 
