@@ -3,7 +3,7 @@
 #
 # nccompat - OBJECT library with the compat functions
 #
-# Additionally, "compat.h" include directory is added and can be included.
+# Linking nccompat adds the "compat.h" include directory.
 #
 # Author Michal Vasko <mvasko@cesnet.cz>
 #  Copyright (c) 2021 - 2023 CESNET, z.s.p.o.
@@ -109,10 +109,10 @@ macro(USE_COMPAT)
 
     # compat.h
     configure_file(${PROJECT_SOURCE_DIR}/compat/compat.h.in ${PROJECT_BINARY_DIR}/compat/compat.h @ONLY)
-    include_directories(${PROJECT_BINARY_DIR}/compat)
 
     # compat functions, hidden by the global -fvisibility=hidden so that a shared library does not export them
     add_library(nccompat OBJECT ${PROJECT_SOURCE_DIR}/compat/compat.c)
+    target_include_directories(nccompat PUBLIC ${PROJECT_BINARY_DIR}/compat)
     set_target_properties(nccompat PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
     # the compat functions call pthread functions
