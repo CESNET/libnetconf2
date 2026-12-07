@@ -230,7 +230,8 @@ package also defines variables holding the values libnetconf2 was built with, th
 in [LibNETCONF2Config.doc](LibNETCONF2Config.doc).
 
 To use libnetconf2 from its build directory, pass `-DLibNETCONF2_DIR=<libnetconf2 build directory>`.
-Static builds and older libnetconf2 releases provide no CMake package, use `pkg-config` with them.
+Older libnetconf2 releases provide no CMake package, use `pkg-config` with them. A CMake project
+linking a static libnetconf2 also needs the libraries libnetconf2 depends on.
 
 ## Examples
 
