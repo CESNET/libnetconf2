@@ -250,30 +250,30 @@ endif()
 # targets
 #
 
-# netconf2 sourceless target - need it for linking libs, but the required sources will be added later
+# netconf2, its sources are added once the optional ones are known
 add_library(netconf2)
 
-# private dependencies of a static build, for Libs.private of libnetconf2.pc
+# public dependencies, for Requires of libnetconf2.pc, the public headers include them
+set(PC_REQUIRES "")
+
+# private dependencies of a static build, for Libs.private of libnetconf2.pc,
+# Requires.private would need their .pc files even for dynamic linking
 set(PC_LIBS_PRIVATE "")
 
-# public dependencies, for the CMake config package
-set(NC_PKG_DEPS "")
+# public dependencies found by their config, for the CMake config package
+set(PKG_DEPS "")
 
-# all the private dependencies of netconf2, linked also by the tests
-add_library(nc_deps INTERFACE)
+# private dependencies found by a find module, the CMake config package of a static build finds them again
+set(PKG_MODULE_DEPS "")
 
 # use compat, may add a private dependency
 use_compat()
 
-# compat objects for every target (target_link_libraries() with $<TARGET_OBJECTS> needs CMake 3.21)
-target_sources(nc_deps INTERFACE $<TARGET_OBJECTS:nccompat>)
-target_link_libraries(nc_deps INTERFACE nccompat)
+# compat functions, hidden in the shared library, kept out of the link interface the static one exports
+set_property(TARGET netconf2 APPEND PROPERTY LINK_LIBRARIES nccompat)
 
-# set the shared library version
 set_target_properties(netconf2 PROPERTIES C_VISIBILITY_PRESET hidden VERSION ${LIBNETCONF2_SOVERSION_FULL} SOVERSION ${LIBNETCONF2_SOVERSION})
-target_include_directories(netconf2 PUBLIC
-    $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/include>
-    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+target_include_directories(netconf2 PUBLIC $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/include> $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 
 # the generated config.h
 target_include_directories(netconf2 PRIVATE ${PROJECT_BINARY_DIR}/src)
@@ -281,7 +281,8 @@ target_include_directories(netconf2 PRIVATE ${PROJECT_BINARY_DIR}/src)
 # dependencies - pthread
 set(CMAKE_THREAD_PREFER_PTHREAD TRUE)
 find_package(Threads REQUIRED)
-target_link_libraries(nc_deps INTERFACE Threads::Threads)
+target_link_libraries(netconf2 PRIVATE Threads::Threads)
+list(APPEND PKG_MODULE_DEPS Threads)
 if(CMAKE_THREAD_LIBS_INIT)
     # the thread library flag for the .pc file
     string(APPEND PC_LIBS_PRIVATE " ${CMAKE_THREAD_LIBS_INIT}")
@@ -303,7 +304,8 @@ endif()
 if(ENABLE_DNSSEC)
     find_package(LibVAL REQUIRED)
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -DENABLE_DNSSEC")
-    target_link_libraries(nc_deps INTERFACE LibNETCONF2::libval)
+    target_link_libraries(netconf2 PRIVATE LibNETCONF2::libval)
+    list(APPEND PKG_MODULE_DEPS LibVAL)
     string(APPEND PC_LIBS_PRIVATE " -lval-threads -lsres")
 endif()
 
@@ -317,14 +319,16 @@ if(ENABLE_SSH OR ENABLE_TLS)
         set(HAVE_MBEDTLS TRUE)
         set(TLS_BACKEND MbedTLS)
         list(APPEND libsrc src/session_crypto_mbedtls.c)
-        target_link_libraries(nc_deps INTERFACE LibNETCONF2::mbedtls)
+        target_link_libraries(netconf2 PRIVATE LibNETCONF2::mbedtls)
+        list(APPEND PKG_MODULE_DEPS MbedTLS)
         string(APPEND PC_LIBS_PRIVATE " -lmbedtls -lmbedx509 -lmbedcrypto")
     else()
         # dependencies - openssl
         find_package(OpenSSL 3.0.0 REQUIRED)
         set(TLS_BACKEND OpenSSL)
         list(APPEND libsrc src/session_crypto_openssl.c)
-        target_link_libraries(nc_deps INTERFACE OpenSSL::SSL OpenSSL::Crypto)
+        target_link_libraries(netconf2 PRIVATE OpenSSL::SSL OpenSSL::Crypto)
+        list(APPEND PKG_MODULE_DEPS OpenSSL)
         string(APPEND PC_LIBS_PRIVATE " -lssl -lcrypto")
     endif()
 endif()
@@ -335,7 +339,8 @@ if(ENABLE_SSH)
     message(STATUS "Found libssh ${libssh_VERSION}: ${libssh_DIR}")
     # public, the public headers include libssh
     target_link_libraries(netconf2 PUBLIC ssh)
-    list(APPEND NC_PKG_DEPS libssh ${LIBSSH_DEP_VERSION})
+    list(APPEND PKG_DEPS libssh ${LIBSSH_DEP_VERSION})
+    string(APPEND PC_REQUIRES " libssh")
 
     if(libssh_VERSION VERSION_GREATER_EQUAL "0.12.0")
         list(APPEND libsrc src/session_server_ssh_auth_callback.c)
@@ -355,7 +360,7 @@ if(ENABLE_SSH)
         if(NOT HAVE_LIBCRYPT)
             message(FATAL_ERROR "Could NOT find Lib${LIBCRYPT} (library implementing crypt(3))")
         endif()
-        target_link_libraries(nc_deps INTERFACE ${LIBCRYPT})
+        target_link_libraries(netconf2 PRIVATE ${LIBCRYPT})
         string(APPEND PC_LIBS_PRIVATE " -l${LIBCRYPT}")
     endif()
 
@@ -366,7 +371,8 @@ if(ENABLE_SSH)
     if(LibPAM_FOUND)
         set(HAVE_LIBPAM TRUE)
 
-        target_link_libraries(nc_deps INTERFACE LibNETCONF2::libpam)
+        target_link_libraries(netconf2 PRIVATE LibNETCONF2::libpam)
+        list(APPEND PKG_MODULE_DEPS LibPAM)
         string(APPEND PC_LIBS_PRIVATE " -lpam")
 
         message(STATUS "SSH Keyboard Interactive system method: Linux PAM")
@@ -382,7 +388,8 @@ if(ENABLE_TLS AND ENABLE_CRL)
     find_package(CURL 7.30.0)
     if(CURL_FOUND)
         set(HAVE_CURL TRUE)
-        target_link_libraries(nc_deps INTERFACE CURL::libcurl)
+        target_link_libraries(netconf2 PRIVATE CURL::libcurl)
+        list(APPEND PKG_MODULE_DEPS CURL)
         string(APPEND PC_LIBS_PRIVATE " -lcurl")
     else()
         message(WARNING "CRL certificate verification disabled (LibCURL not found)")
@@ -393,7 +400,8 @@ endif()
 find_package(LibYANG ${LIBYANG_DEP_SOVERSION} CONFIG REQUIRED)
 message(STATUS "Found LibYANG ${LibYANG_VERSION}: ${LibYANG_DIR}")
 target_link_libraries(netconf2 PUBLIC LibYANG::yang)
-list(APPEND NC_PKG_DEPS LibYANG ${LIBYANG_DEP_SOVERSION})
+list(APPEND PKG_DEPS LibYANG ${LIBYANG_DEP_SOVERSION})
+string(APPEND PC_REQUIRES " libyang")
 
 # set compiler flags
 if(ENABLE_SSH)
@@ -405,7 +413,6 @@ endif()
 
 # set sources
 target_sources(netconf2 PRIVATE ${libsrc})
-target_link_libraries(netconf2 PRIVATE nc_deps)
 
 # generate config file
 configure_file("${PROJECT_SOURCE_DIR}/src/config.h.in" "${PROJECT_BINARY_DIR}/src/config.h" ESCAPE_QUOTES @ONLY)
@@ -431,31 +438,31 @@ install(FILES ${PROJECT_BINARY_DIR}/include/nc_server.h DESTINATION ${CMAKE_INST
 install(FILES ${PROJECT_BINARY_DIR}/include/nc_version.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(DIRECTORY ${PROJECT_BINARY_DIR}/include/libnetconf2 DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 
-# CMake config package, for the build tree and the installation
+# private dependencies are needed only to link the static library
 if(BUILD_SHARED_LIBS)
-    # the package version is the SO version, which all the dependent projects check
-    gen_config_package(LibNETCONF2 ${LIBNETCONF2_SOVERSION_FULL}
-        DEPENDENCIES
-            ${NC_PKG_DEPS}
-        VARS
-            "PROJECT_VERSION" "${LIBNETCONF2_VERSION}"
-            "SSH" "${ENABLE_SSH}"
-            "TLS" "${ENABLE_TLS}"
-            "TLS_BACKEND" "${TLS_BACKEND}"
-        PATH_VARS
-            "YANG_MODULE_DIR" "${PROJECT_SOURCE_DIR}/modules" "${YANG_MODULE_DIR}")
-else()
-    message(STATUS "Static build, CMake config package is not installed")
+    set(PKG_MODULE_DEPS "")
 endif()
 
-# generate and install pkg-config file
-# libyang and libssh are public, the public headers include them
-set(PC_REQUIRES "libyang")
-if(ENABLE_SSH)
-    string(APPEND PC_REQUIRES " libssh")
-endif()
-# the other dependencies only in Libs.private, Requires.private would need their .pc files even for dynamic linking
+# CMake config package, for the build tree and the installation
+# the package version is the SO version, which all the dependent projects check
+gen_config_package(LibNETCONF2 ${LIBNETCONF2_SOVERSION_FULL}
+    CONFIG_DEPENDENCIES
+        ${PKG_DEPS}
+    MODULE_DEPENDENCIES
+        ${PKG_MODULE_DEPS}
+    VARS
+        "PROJECT_VERSION" "${LIBNETCONF2_VERSION}"
+        "SSH" "${ENABLE_SSH}"
+        "TLS" "${ENABLE_TLS}"
+        "TLS_BACKEND" "${TLS_BACKEND}"
+    PATH_VARS
+        "YANG_MODULE_DIR" "${PROJECT_SOURCE_DIR}/modules" "${YANG_MODULE_DIR}")
+
+# drop the leading spaces of the appended values, only cosmetic in the .pc file
+string(STRIP "${PC_REQUIRES}" PC_REQUIRES)
 string(STRIP "${PC_LIBS_PRIVATE}" PC_LIBS_PRIVATE)
+
+# generate and install pkg-config file
 configure_file("libnetconf2.pc.in" "libnetconf2.pc" @ONLY)
 install(FILES "${PROJECT_BINARY_DIR}/libnetconf2.pc" DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig")
 
