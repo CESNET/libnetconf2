@@ -8,6 +8,10 @@ if(${SOURCE_FORMAT_ENABLED})
 endif()
 
 set(TEST_SRC "ln2_test.c")
+
+# the tests call some private dependencies and compat functions directly
+get_target_property(NC_LINKED_LIBRARIES netconf2 LINK_LIBRARIES)
+
 set(NEXT_TEST_PORT 10050)
 
 macro(get_test_ports PORT_COUNT PORT_DEFINITIONS)
@@ -28,8 +32,8 @@ function(libnetconf2_test)
     cmake_parse_arguments(TEST "" "NAME;PORT_COUNT" "" ${ARGN})
 
     add_executable(${TEST_NAME} ${TEST_SRC} ${TEST_NAME}.c)
-    # the tests call some private dependencies and compat functions directly, the mocks need dlsym()
-    target_link_libraries(${TEST_NAME} ${CMOCKA_LIBRARIES} netconf2 nc_deps ${CMAKE_DL_LIBS})
+    # the mocks need dlsym()
+    target_link_libraries(${TEST_NAME} ${CMOCKA_LIBRARIES} netconf2 ${NC_LINKED_LIBRARIES} ${CMAKE_DL_LIBS})
     target_include_directories(${TEST_NAME} SYSTEM PRIVATE ${CMOCKA_INCLUDE_DIR})
     target_include_directories(${TEST_NAME} PRIVATE ${PROJECT_BINARY_DIR})
 
