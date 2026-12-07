@@ -494,7 +494,7 @@ source_format(${format_sources})
 if(ENABLE_COMMON_TARGETS)
     add_custom_target(cleancache
             COMMAND make clean
-            COMMAND find . -iname '*cmake*' -not -name CMakeLists.txt -exec rm -rf {} +
+            COMMAND find . -iname '*cmake*' -not -name CMakeLists.txt -not -path './CMakeModules*' -exec rm -rf {} +
             COMMAND rm -rf Makefile Doxyfile
             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 endif()
