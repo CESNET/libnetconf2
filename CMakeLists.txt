@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.12...3.28.1)
 project(libnetconf2 C)
 
 # include custom Modules
-list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/CMakeModules/")
+set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_CURRENT_SOURCE_DIR}/CMakeModules/")
 
 include(GNUInstallDirs)
 include(CheckFunctionExists)
