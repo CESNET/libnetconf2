@@ -4,6 +4,7 @@
 #  LIBVAL_FOUND - system has LibVAL
 #  LIBVAL_INCLUDE_DIRS - the LibVAL include directory
 #  LIBVAL_LIBRARIES - link these to use LibVAL
+#  LibNETCONF2::libval - imported target of libval-threads and libsres, with the OpenSSL they use
 #
 #  Author Michal Vasko <mvasko@cesnet.cz>
 #  Copyright (c) 2015 CESNET, z.s.p.o.
@@ -31,6 +32,9 @@
 #  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
 #  THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #
+
+# libval uses OpenSSL without linking it, its users have to link OpenSSL after it
+find_package(OpenSSL QUIET)
 
 if(LIBVAL_LIBRARIES AND LIBVAL_INCLUDE_DIRS)
   # in cache already
@@ -83,7 +87,7 @@ else()
       ${CMAKE_INSTALL_PREFIX}/lib
   )
 
-  if(LIBVAL_INCLUDE_DIR AND LIBVAL_LIBRARY AND LIBSRES_LIBRARY)
+  if(LIBVAL_INCLUDE_DIR AND LIBVAL_LIBRARY AND LIBSRES_LIBRARY AND OPENSSL_FOUND)
     set(LIBVAL_FOUND TRUE)
   else()
     set(LIBVAL_FOUND FALSE)
@@ -93,10 +97,17 @@ else()
   set(LIBVAL_LIBRARIES ${LIBSRES_LIBRARY} ${LIBVAL_LIBRARY})
 
   include(FindPackageHandleStandardArgs)
-  find_package_handle_standard_args(LibVAL DEFAULT_MSG LIBVAL_LIBRARIES LIBVAL_INCLUDE_DIRS)
+  find_package_handle_standard_args(LibVAL DEFAULT_MSG LIBVAL_LIBRARIES LIBVAL_INCLUDE_DIRS OPENSSL_FOUND)
 
   # show the LIBVAL_INCLUDE_DIR, LIBVAL_LIBRARY and LIBSRES_LIBRARY variables only in the advanced view
   mark_as_advanced(LIBVAL_INCLUDE_DIR LIBVAL_LIBRARY LIBSRES_LIBRARY)
 
 endif()
 
+if(LIBVAL_FOUND AND NOT TARGET LibNETCONF2::libval)
+  add_library(LibNETCONF2::libval UNKNOWN IMPORTED)
+  set_target_properties(LibNETCONF2::libval PROPERTIES
+    IMPORTED_LOCATION "${LIBVAL_LIBRARY}"
+    INTERFACE_LINK_LIBRARIES "${LIBSRES_LIBRARY};OpenSSL::SSL;OpenSSL::Crypto"
+    INTERFACE_INCLUDE_DIRECTORIES "${LIBVAL_INCLUDE_DIRS}")
+endif()
