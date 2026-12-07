@@ -76,7 +76,7 @@ set(LIBYANG_DEP_SOVERSION 5.9.2)
 set(LIBSSH_DEP_VERSION 0.9.5)
 
 # global C flags
-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wall -Wextra -fvisibility=hidden -std=c99")
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wall -Wextra -std=c99")
 
 #
 # options
@@ -270,7 +270,7 @@ target_sources(nc_deps INTERFACE $<TARGET_OBJECTS:nccompat>)
 target_link_libraries(nc_deps INTERFACE nccompat)
 
 # set the shared library version
-set_target_properties(netconf2 PROPERTIES VERSION ${LIBNETCONF2_SOVERSION_FULL} SOVERSION ${LIBNETCONF2_SOVERSION})
+set_target_properties(netconf2 PROPERTIES C_VISIBILITY_PRESET hidden VERSION ${LIBNETCONF2_SOVERSION_FULL} SOVERSION ${LIBNETCONF2_SOVERSION})
 target_include_directories(netconf2 PUBLIC
     $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/include>
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)

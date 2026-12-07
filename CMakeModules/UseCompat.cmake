@@ -110,10 +110,10 @@ macro(USE_COMPAT)
     # compat.h
     configure_file(${PROJECT_SOURCE_DIR}/compat/compat.h.in ${PROJECT_BINARY_DIR}/compat/compat.h @ONLY)
 
-    # compat functions, hidden by the global -fvisibility=hidden so that a shared library does not export them
+    # compat functions, hidden so that a shared library does not export them
     add_library(nccompat OBJECT ${PROJECT_SOURCE_DIR}/compat/compat.c)
     target_include_directories(nccompat PUBLIC ${PROJECT_BINARY_DIR}/compat)
-    set_target_properties(nccompat PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    set_target_properties(nccompat PROPERTIES POSITION_INDEPENDENT_CODE ON C_VISIBILITY_PRESET hidden)
 
     # the compat functions call pthread functions
     target_link_libraries(nccompat PUBLIC Threads::Threads)
