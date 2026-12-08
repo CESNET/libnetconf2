@@ -1683,7 +1683,11 @@ _nc_connect_libssh(ssh_session ssh_session, struct ly_ctx *ctx, struct nc_keepal
 
     /* prepare session structure */
     session = nc_new_session(NC_CLIENT, 0);
-    NC_CHECK_ERRMEM_RET(!session, NULL);
+    if (!session) {
+        /* the SSH session is consumed even on failure */
+        ssh_free(ssh_session);
+        return NULL;
+    }
     NC_SESSION_STATUS_SET(session, NC_STATUS_STARTING);
     session->ti_type = NC_TI_SSH;
     session->ti.libssh.session = ssh_session;
@@ -1721,8 +1725,13 @@ _nc_connect_libssh(ssh_session ssh_session, struct ly_ctx *ctx, struct nc_keepal
         host = ip_host;
     }
 
+    /* the session owns the copied host and username from here, so every failure frees them */
+    session->host = host;
+    session->port = port;
+
     /* was username set? */
     ssh_options_get(ssh_session, SSH_OPTIONS_USER, &username);
+    session->username = username;
 
     if (!ssh_is_connected(ssh_session)) {
         /*
@@ -1742,13 +1751,12 @@ _nc_connect_libssh(ssh_session ssh_session, struct ly_ctx *ctx, struct nc_keepal
             } else {
                 username = strdup(opts->username);
             }
+            session->username = username;
             NC_CHECK_ERRMEM_GOTO(!username, , fail);
             ssh_options_set(session->ti.libssh.session, SSH_OPTIONS_USER, username);
         }
 
         /* connect and authenticate SSH session */
-        session->host = host;
-        session->username = username;
         if (connect_ssh_session(session, opts) != 1) {
             goto fail;
         }
@@ -1784,11 +1792,6 @@ _nc_connect_libssh(ssh_session ssh_session, struct ly_ctx *ctx, struct nc_keepal
     if (nc_client_monitoring_session_start(session)) {
         goto fail;
     }
-
-    /* store information if not previously */
-    session->host = host;
-    session->port = port;
-    session->username = username;
 
     return session;
 
