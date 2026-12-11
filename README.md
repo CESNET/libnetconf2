@@ -60,7 +60,7 @@ the `distro` directory.
 ## Requirements
 
 * C compiler (gcc >= 4.8.4, clang >= 3.0, ...)
-* cmake >= 3.5.0
+* cmake >= 3.12
 * crypt(3)
 * [libyang](https://github.com/CESNET/libyang)
 * libssh >= 0.9.5 (for SSH support)
@@ -217,6 +217,21 @@ following linker parameters:
 ```
 -lnetconf2
 ```
+
+A CMake project finds libnetconf2 by its CMake package, installed into `LIBDIR/cmake/LibNETCONF2`
+(`LIBDIR` is the library directory under the install prefix, e.g. `/usr/local/lib`):
+```
+find_package(LibNETCONF2 5 CONFIG REQUIRED)
+target_link_libraries(myapp PRIVATE LibNETCONF2::netconf2)
+```
+
+The version passed to `find_package()` is the SO version of the library (`NC_VERSION`). The
+package also defines variables holding the values libnetconf2 was built with, they are described
+in [LibNETCONF2Config.doc](LibNETCONF2Config.doc).
+
+To use libnetconf2 from its build directory, pass `-DLibNETCONF2_DIR=<libnetconf2 build directory>`.
+Older libnetconf2 releases provide no CMake package, use `pkg-config` with them. A CMake project
+linking a static libnetconf2 also needs the libraries libnetconf2 depends on.
 
 ## Examples
 

@@ -4,6 +4,7 @@
 #  LIBPAM_FOUND - system has LibPAM
 #  LIBPAM_INCLUDE_DIRS - the LibPAM include directory
 #  LIBPAM_LIBRARIES - link these to use LibPAM
+#  LibNETCONF2::libpam - imported target of the library
 #
 #  Author Roman Janota <xjanot04@fit.vutbr.cz>
 #  Copyright (c) 2022 CESNET, z.s.p.o.
@@ -80,7 +81,14 @@ else()
   include(FindPackageHandleStandardArgs)
   find_package_handle_standard_args(LibPAM DEFAULT_MSG LIBPAM_LIBRARIES LIBPAM_INCLUDE_DIRS)
 
-  # show the LIBPAM_INCLUDE_DIRS and LIBPAM_LIBRARIES variables only in the advanced view
-  mark_as_advanced(LIBPAM_INCLUDE_DIRS LIBPAM_LIBRARIES)
+  # show the LIBPAM_INCLUDE_DIR and LIBPAM_LIBRARY variables only in the advanced view
+  mark_as_advanced(LIBPAM_INCLUDE_DIR LIBPAM_LIBRARY)
 
+endif()
+
+if(LIBPAM_FOUND AND NOT TARGET LibNETCONF2::libpam)
+  add_library(LibNETCONF2::libpam UNKNOWN IMPORTED)
+  set_target_properties(LibNETCONF2::libpam PROPERTIES
+    IMPORTED_LOCATION "${LIBPAM_LIBRARIES}"
+    INTERFACE_INCLUDE_DIRECTORIES "${LIBPAM_INCLUDE_DIRS}")
 endif()

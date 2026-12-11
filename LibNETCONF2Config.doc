@@ -1,0 +1,12 @@
+# CMake config package of libnetconf2
+#
+# Imported target:
+#   LibNETCONF2::netconf2        the libnetconf2 library
+#
+# Variables:
+#   LibNETCONF2_VERSION          SO version of the library, compared by find_package()
+#   LibNETCONF2_PROJECT_VERSION  version of the libnetconf2 project
+#   LibNETCONF2_YANG_MODULE_DIR  directory with the YANG modules of libnetconf2
+#   LibNETCONF2_SSH              libnetconf2 supports NETCONF over SSH (NC_SSH)
+#   LibNETCONF2_TLS              libnetconf2 supports NETCONF over TLS (NC_TLS)
+#   LibNETCONF2_TLS_BACKEND      crypto library used for SSH and TLS, OpenSSL or MbedTLS, empty without both

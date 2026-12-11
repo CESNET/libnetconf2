@@ -4,6 +4,7 @@
 #  LIBVAL_FOUND - system has LibVAL
 #  LIBVAL_INCLUDE_DIRS - the LibVAL include directory
 #  LIBVAL_LIBRARIES - link these to use LibVAL
+#  LibNETCONF2::libval - imported target of libval-threads and libsres
 #
 #  Author Michal Vasko <mvasko@cesnet.cz>
 #  Copyright (c) 2015 CESNET, z.s.p.o.
@@ -95,8 +96,14 @@ else()
   include(FindPackageHandleStandardArgs)
   find_package_handle_standard_args(LibVAL DEFAULT_MSG LIBVAL_LIBRARIES LIBVAL_INCLUDE_DIRS)
 
-  # show the LIBVAL_INCLUDE_DIRS and LIBVAL_LIBRARIES variables only in the advanced view
-  mark_as_advanced(LIBVAL_INCLUDE_DIRS LIBVAL_LIBRARIES)
+  # show the LIBVAL_INCLUDE_DIR, LIBVAL_LIBRARY and LIBSRES_LIBRARY variables only in the advanced view
+  mark_as_advanced(LIBVAL_INCLUDE_DIR LIBVAL_LIBRARY LIBSRES_LIBRARY)
 
 endif()
 
+if(LIBVAL_FOUND AND NOT TARGET LibNETCONF2::libval)
+  add_library(LibNETCONF2::libval INTERFACE IMPORTED)
+  set_target_properties(LibNETCONF2::libval PROPERTIES
+    INTERFACE_LINK_LIBRARIES "${LIBVAL_LIBRARIES}"
+    INTERFACE_INCLUDE_DIRECTORIES "${LIBVAL_INCLUDE_DIRS}")
+endif()
