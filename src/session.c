@@ -1761,6 +1761,15 @@ nc_client_recv_hello_io(struct nc_session *session)
             ERR(session, "Failed to parse server <hello>.");
             rc = NC_MSG_ERROR;
             goto cleanup;
+        }
+
+        /* basic checks */
+        node = (struct lyd_node_opaq *)hello;
+        if (node->schema || strcmp(node->name.name, "hello") || !node->name.module_ns ||
+                strcmp(node->name.module_ns, NC_NS_BASE)) {
+            ERR(session, "Unexpected top-level element <%s> in the <hello> message.", node->name.name);
+            rc = NC_MSG_ERROR;
+            goto cleanup;
         } else if (!lyd_child(hello)) {
             ERR(session, "Parsed server <hello> without any capabilities.");
             rc = NC_MSG_ERROR;
@@ -1770,7 +1779,8 @@ nc_client_recv_hello_io(struct nc_session *session)
         LY_LIST_FOR(lyd_child(hello), iter) {
             node = (struct lyd_node_opaq *)iter;
 
-            if (!node->name.module_ns || strcmp(node->name.module_ns, NC_NS_BASE)) {
+            if (node->schema || !node->name.module_ns || strcmp(node->name.module_ns, NC_NS_BASE)) {
+                WRN(session, "Unknown <%s> element in server <hello>.", node->name.name);
                 continue;
             } else if (!strcmp(node->name.name, "session-id")) {
                 if (!node->value || !strlen(node->value)) {
