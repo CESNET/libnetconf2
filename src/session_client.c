@@ -974,11 +974,15 @@ build_module_info_yl(struct nc_session *session, int get_data_sup, int xpath_sup
 
         (*result)[u].name = strdup("notifications");
         (*result)[u].revision = strdup("2008-07-14");
+        (*result)[u].submodules = NULL;
+        (*result)[u].features = NULL;
         (*result)[u].implemented = 1;
         u++;
 
         (*result)[u].name = strdup("nc-notifications");
         (*result)[u].revision = strdup("2008-07-14");
+        (*result)[u].submodules = NULL;
+        (*result)[u].features = NULL;
         (*result)[u].implemented = 1;
         u++;
 
