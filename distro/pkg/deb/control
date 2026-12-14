@@ -5,7 +5,7 @@ Maintainer: CESNET <mvasko@cesnet.cz>
 Priority: optional
 Standards-Version: 4.5.0
 Build-Depends: cmake,
-               debhelper (>= 10),
+               debhelper-compat (= 12),
                libyang-dev,
                libssl-dev (>= 3.0.0),
                libssh-dev (>= 0.9.5),
