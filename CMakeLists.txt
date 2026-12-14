@@ -70,7 +70,7 @@ set(LIBNETCONF2_SOVERSION_FULL ${LIBNETCONF2_MAJOR_SOVERSION}.${LIBNETCONF2_MINO
 set(LIBNETCONF2_SOVERSION ${LIBNETCONF2_MAJOR_SOVERSION})
 
 # SO version of libyang library that this project depends on
-set(LIBYANG_DEP_SOVERSION 5.9.2)
+set(LIBYANG_DEP_SOVERSION 5.13.19)
 
 # version of libssh library that this project depends on
 set(LIBSSH_DEP_VERSION 0.9.5)
