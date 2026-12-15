@@ -1163,7 +1163,7 @@ nc_server_tls_get_crl_distpoint_uris_wrap(void *leaf_cert, void *cert_store, cha
 {
     int ret = 0, i, j, k, gtype;
 
-    STACK_OF(X509_OBJECT) * objs;
+    STACK_OF(X509_OBJECT) * objs = NULL;
     X509_OBJECT *obj;
     X509 *cert;
 
