@@ -644,9 +644,16 @@ nc_err_set_msg(struct lyd_node *err, const char *error_message, const char *lang
         lyd_insert_before(lyd_child(err), match);
     }
 
-    if (lang && lyd_new_attr(match, NULL, "xml:lang", lang, &attr)) {
-        lyd_free_tree(match);
-        return -1;
+    if (lang) {
+        /* special reserved prefix and name */
+        if (lyd_new_attr(match, NULL, "lang", lang, &attr)) {
+            lyd_free_tree(match);
+            return -1;
+        }
+        if (lydict_insert(LYD_CTX(err), "xml", 0, &attr->name.prefix)) {
+            lyd_free_tree(match);
+            return -1;
+        }
     }
 
     return 0;
